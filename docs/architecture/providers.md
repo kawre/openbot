@@ -27,7 +27,10 @@ they already show their progress messages.
 When the user sends a message during the turn, the ACP client closes the open reply before the next
 prompt (`#closeReplyBeforeSteer`, #21006). Without progress messages, it shows that text as the
 answer to the first prompt. When the turn already sent a progress message, it keeps that text as a
-hidden note: it is the agent's text between steps, not an answer.
+hidden note: it is the agent's text between steps, not an answer. The steer note of such an agent
+(`steerNoteFor` in `agent/queue-controls.ts`) tells it to answer a question with
+`send_progress_message` and not again in the final answer. With the plain note, Gemini answered the
+question in a progress message and then again at the start of its final answer.
 
 A Claude session of a channel thread also gets `channel_result` and `channel_reply` as direct tools,
 and names them in `CLAUDE_CODE_TERMINAL_MCP_TOOLS`. Their accepted call tells the agent to end the

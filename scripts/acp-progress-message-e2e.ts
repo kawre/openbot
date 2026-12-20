@@ -24,6 +24,8 @@ const STEER_MESSAGE = "what is 5+5";
 const STEER_NOTE = "Waiting for the next number.";
 const STEER_PROGRESS = ["Number 1: 17", "5 + 5 = 10", "Number 2: 42"];
 const STEER_FINAL = "Both numbers are written.";
+const STEER_ANSWER = "5 + 5 = 10";
+const STEER_PROMPT_RULES = ["openbot.send_progress_message", "do not answer it again in your final answer"];
 const steerRelease = join(root, "release", "after-steer");
 
 process.env.HOME = home;
@@ -73,6 +75,7 @@ interface LogLine {
   offered?: boolean;
   value?: string;
   shown?: boolean;
+  prompt?: string;
 }
 
 const unused = () => Effect.die(new Error("Not used by this check."));
@@ -124,7 +127,7 @@ const report: {
   offered: boolean | null;
   calls: LogLine[];
   progressTurn: TurnView | null;
-  steerTurn: (TurnView & { steeredIntoTurn: boolean }) | null;
+  steerTurn: (TurnView & { steeredIntoTurn: boolean; steerPrompt: string; steerAnswers: number }) | null;
   failures: string[];
   error?: string;
 } = { passed: false, offered: null, calls: [], progressTurn: null, steerTurn: null, failures: [] };
@@ -234,14 +237,28 @@ try {
     return found?.status === "completed" && idle(agent.id);
   });
 
-  report.calls = (await readJsonl<LogLine>(logPath)).filter((line) => line.event === "call");
+  const steerLog = await readJsonl<LogLine>(logPath);
+  report.calls = steerLog.filter((line) => line.event === "call");
   if (report.calls.some((call) => call.shown !== true))
     report.failures.push(`Not every progress call succeeded: ${JSON.stringify(report.calls)}.`);
+  const steerView = viewTurn(agent.id, threadId, STEER_PROMPT, STEER_FINAL);
   report.steerTurn = {
-    ...viewTurn(agent.id, threadId, STEER_PROMPT, STEER_FINAL),
+    ...steerView,
     steeredIntoTurn: steered.turnId === steerTurnId,
+    steerPrompt: steerLog.find((line) => line.event === "steered")?.prompt ?? "",
+    steerAnswers: steerView.shown.filter((text) => text.includes(STEER_ANSWER)).length,
   };
   if (!report.steerTurn.steeredIntoTurn) report.failures.push("The message did not join the running turn.");
+  if (!report.steerTurn.steerPrompt.includes(STEER_MESSAGE))
+    report.failures.push("The agent did not get the message that the user sent during the turn.");
+  if (!STEER_PROMPT_RULES.every((rule) => report.steerTurn?.steerPrompt.includes(rule)))
+    report.failures.push(
+      "The steer note does not tell the agent to answer with send_progress_message and not again in the final answer.",
+    );
+  if (report.steerTurn.steerAnswers !== 2)
+    report.failures.push(
+      `The answer to the message sent during the turn shows ${report.steerTurn.steerAnswers} times, not once on the phone and once on the desktop.`,
+    );
   checkTurn("Steered turn", report.steerTurn, STEER_PROGRESS, STEER_NOTE);
   report.passed = report.failures.length === 0;
 } catch (error) {

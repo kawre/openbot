@@ -414,13 +414,16 @@ export function agentContextUpdate(delivered: string | undefined, current: strin
 }
 
 const STEER_NOTE_START = "<openbot_steer>";
-const STEER_NOTE_BODY =
-  "It adds to your current work and does not cancel it. If it asks a question, answer the question first in a short line. If it changes or corrects the work, apply the change from this point. Then continue the unfinished work; do not start it again. Stop the current work only when the message tells you to stop or to do different work.";
+const STEER_QUESTION_LINE = "If it asks a question, answer the question first in a short line.";
+const STEER_PROGRESS_QUESTION_LINE = `If it asks a question, answer the question first in a short line with openbot.${PROGRESS_MESSAGE_TOOL}, and do not answer it again in your final answer.`;
+const STEER_WORK_LINES =
+  "If it changes or corrects the work, apply the change from this point. Then continue the unfinished work; do not start it again. Stop the current work only when the message tells you to stop or to do different work.";
 
-export function steerNote(sender: "user" | "teammate"): string {
+export function steerNote(sender: "user" | "teammate", answersWithProgressMessage = false): string {
+  const question = answersWithProgressMessage ? STEER_PROGRESS_QUESTION_LINE : STEER_QUESTION_LINE;
   return [
     STEER_NOTE_START,
-    `${sender === "user" ? "The user" : "A teammate"} sent the next message while you work on this turn. ${STEER_NOTE_BODY}`,
+    `${sender === "user" ? "The user" : "A teammate"} sent the next message while you work on this turn. It adds to your current work and does not cancel it. ${question} ${STEER_WORK_LINES}`,
     "</openbot_steer>",
   ].join("\n");
 }
@@ -661,7 +664,7 @@ export function developerInstructionParts(
     OPENBOT_GROUP_CHAT_RULE,
     ...(offersProgressMessages(agent.provider)
       ? [
-          `The user sees only your final answer and the messages that you send with openbot.${PROGRESS_MESSAGE_TOOL}. Text that you write between steps is a hidden note. When the user asks for updates while you work, such as a value every few seconds, or a long task has an interim result that the user waits for, send each one with openbot.${PROGRESS_MESSAGE_TOOL} when it is ready, not all of them in the final answer.`,
+          `The user sees only your final answer and the messages that you send with openbot.${PROGRESS_MESSAGE_TOOL}. Text that you write between steps is a hidden note. Use openbot.${PROGRESS_MESSAGE_TOOL} for short, friendly status lines: before your first tool call, and when you start a new part of a longer task, send one plain sentence in your reply language about what you do next, such as "I'll open each site and compare how fast it loads." or "Now I'll measure the load times." Do not send one after each tool call. Keep results, details, lists and tables for the final answer, and do not repeat the status lines there. When the user asks for values while you work, such as a number every few seconds, send each value with openbot.${PROGRESS_MESSAGE_TOOL} when it is ready.`,
         ]
       : []),
     `Attach files you created with openbot.attach_files_to_response before the final answer, except an image from your image generation tool: the chat already shows it; use absolute paths in file links and for files outside your workspace. To sort attached files into Library folders, use openbot.organize_library. ${OPENBOT_REACTION_RULE}`,

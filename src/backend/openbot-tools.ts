@@ -436,7 +436,7 @@ export const OPENBOT_TOOL_DEFINITIONS: readonly OpenBotToolDefinition[] = [
   {
     name: PROGRESS_MESSAGE_TOOL,
     description:
-      "Show a message to the user in the chat now, before your final answer, and keep working. Use it for each progress update, interim result or request that the user must see while the turn runs, such as each value of a timed series. Text that you write between steps is a private note that the user does not see.",
+      "Show one short, friendly line to the user in the chat now, before your final answer, and keep working. Use it to say what you do next, such as before your first step or when you start a new part of the task, and for each value that the user asked for while you work, such as each value of a timed series. Write one plain sentence; keep results, details, lists and tables for the final answer. Text that you write between steps is a private note that the user does not see.",
     shape: progressMessageToolSchema.shape,
   },
   {

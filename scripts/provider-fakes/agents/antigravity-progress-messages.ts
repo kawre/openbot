@@ -118,9 +118,10 @@ async function answerSteer(
   request: AcpRequest,
   sessionId: string,
   previous: AcpRequest,
+  prompt: string,
 ) {
   peer.reply(previous, { stopReason: "end_turn" });
-  logEntry({ event: "steered", sessionId });
+  logEntry({ event: "steered", sessionId, prompt });
   await afterRelease(process.env.FAKE_AFTER_STEER_RELEASE);
   await sendProgress(peer, sessionId, STEER_ANSWER);
   await sendProgress(peer, sessionId, STEER_NUMBER);
@@ -178,7 +179,7 @@ serveFakeAcpAgent({
     const steered = steeredPrompts.get(sessionId);
     if (steered) {
       steeredPrompts.delete(sessionId);
-      void answerSteer(peer, request, sessionId, steered);
+      void answerSteer(peer, request, sessionId, steered, prompt);
       return;
     }
     if (prompt.includes("PROGRESS-STEER")) {
