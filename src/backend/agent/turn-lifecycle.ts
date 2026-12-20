@@ -112,6 +112,7 @@ import {
   waitsForUser,
 } from "./plan-continuation";
 import { PLAN_UPDATED_METHOD, planFromNotification } from "./plan-updates";
+import { PROGRESS_MESSAGE_TOOL } from "./progress-messages";
 import { PromptSuggestions } from "./prompt-suggestions";
 import { codexAppNeedsAutoReview } from "./prompts";
 import {
@@ -5474,6 +5475,7 @@ const NARRATION_KEEPING_TOOLS = new Set([
   "history_read",
   "history_search",
   "react_to_user_message",
+  PROGRESS_MESSAGE_TOOL,
 ]);
 
 function keepsNarration(item: DynamicRecord, completed: boolean): boolean {

@@ -44,6 +44,7 @@ import {
   REPLY_LANGUAGE_START,
   TURN_STYLE_START,
 } from "./openbot-personality";
+import { offersProgressMessages, PROGRESS_MESSAGE_TOOL } from "./progress-messages";
 import { ROUTINE_NO_UPDATE_MARKER, ROUTINE_NO_UPDATE_TOOL } from "./routine-quiet-runs";
 import type { PromptInstructionsFile } from "./workspace-instructions";
 import { existingAgentFolders, workspaceExcludedFolders } from "./workspace-sandbox";
@@ -658,6 +659,11 @@ export function developerInstructionParts(
       : []),
     "When the user tells you to stop or cancel your work, in any words, stop at once, interrupt each teammate that has part of it (use openbot.interrupt_agent), close its waits, kill its jobs, do not resume it, and tell the user who stopped and what may still run. A request to change how you work is not a stop. After a teammate interrupts your turn, resume that work only on a new request.",
     OPENBOT_GROUP_CHAT_RULE,
+    ...(offersProgressMessages(agent.provider)
+      ? [
+          `The user sees only your final answer and the messages that you send with openbot.${PROGRESS_MESSAGE_TOOL}. Text that you write between steps is a hidden note. When the user asks for updates while you work, such as a value every few seconds, or a long task has an interim result that the user waits for, send each one with openbot.${PROGRESS_MESSAGE_TOOL} when it is ready, not all of them in the final answer.`,
+        ]
+      : []),
     `Attach files you created with openbot.attach_files_to_response before the final answer, except an image from your image generation tool: the chat already shows it; use absolute paths in file links and for files outside your workspace. To sort attached files into Library folders, use openbot.organize_library. ${OPENBOT_REACTION_RULE}`,
     `${openBotPlanRule(style)} Write links as [label](url) or [label](<path>), and commands, paths, and code in code spans. The chat opens those paths as files: write a path that is no local file, such as a notes app path, as plain text. List things to open or buy one per line: - [Name](url), price, short note; links are better than screenshots. Use Markdown tables and fenced mermaid blocks for comparisons and diagrams; a feature comparison has three or more columns and exactly ✓ or — in each option cell.`,
     CHART_GUIDANCE,
