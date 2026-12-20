@@ -1292,6 +1292,16 @@ export class TurnLifecycle {
     const shownFiles = snapshot.messages.flatMap((message) =>
       message.turnId !== undefined && requestTurnIds.has(message.turnId) ? shownFileNames(message).map(redact) : [],
     );
+    const progressMessages = snapshot.messages
+      .filter(
+        (message) =>
+          message.author === "assistant" &&
+          message.turnId !== undefined &&
+          requestTurnIds.has(message.turnId) &&
+          isNarrationItemId(message.id, undefined) &&
+          message.text.trim().length > 0,
+      )
+      .map((message) => redact(message.text));
     const input: FinishCheckInput = {
       request,
       ...(requestFromUser ? { requestFromUser } : {}),
@@ -1316,6 +1326,7 @@ export class TurnLifecycle {
       ...(completedForms.length > 0 ? { completedForms } : {}),
       ...(skippedForms.length > 0 ? { skippedForms } : {}),
       ...(shownFiles.length > 0 ? { shownFiles } : {}),
+      ...(progressMessages.length > 0 ? { progressMessages } : {}),
       continuations,
       ...(awaitsTeammate ? { awaitsTeammate } : {}),
       ...(this.#briefedThread(agentId, taskId, deliveries) ? { briefedThread: true } : {}),

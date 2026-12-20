@@ -32,6 +32,11 @@ hidden note: it is the agent's text between steps, not an answer. The steer note
 `send_progress_message` and not again in the final answer. With the plain note, Gemini answered the
 question in a progress message and then again at the start of its final answer.
 
+The finish check (`agent/finish-check.ts`) also gets the progress messages of the request turns, in
+`<progress-messages>`, and counts a question or a part of the request that one of them answers as
+answered. Without them, it saw only the final answer, found the question not answered, and started a
+new turn in which Gemini answered it again.
+
 A Claude session of a channel thread also gets `channel_result` and `channel_reply` as direct tools,
 and names them in `CLAUDE_CODE_TERMINAL_MCP_TOOLS`. Their accepted call tells the agent to end the
 turn with no more text. Without the variable, Claude Code asked the model for a visible answer, and

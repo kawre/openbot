@@ -26,6 +26,7 @@ const STEER_PROGRESS = ["Number 1: 17", "5 + 5 = 10", "Number 2: 42"];
 const STEER_FINAL = "Both numbers are written.";
 const STEER_ANSWER = "5 + 5 = 10";
 const STEER_PROMPT_RULES = ["openbot.send_progress_message", "do not answer it again in your final answer"];
+const FINISH_CHECK_PROGRESS_TAG = "<progress-messages>";
 const steerRelease = join(root, "release", "after-steer");
 
 process.env.HOME = home;
@@ -128,9 +129,18 @@ const report: {
   calls: LogLine[];
   progressTurn: TurnView | null;
   steerTurn: (TurnView & { steeredIntoTurn: boolean; steerPrompt: string; steerAnswers: number }) | null;
+  finishCheckProgress: string[] | null;
   failures: string[];
   error?: string;
-} = { passed: false, offered: null, calls: [], progressTurn: null, steerTurn: null, failures: [] };
+} = {
+  passed: false,
+  offered: null,
+  calls: [],
+  progressTurn: null,
+  steerTurn: null,
+  finishCheckProgress: null,
+  failures: [],
+};
 
 const database = new OpenBotDatabase(userData);
 const store = new AgentStore(userData, home, database);
@@ -142,6 +152,7 @@ const agents = new AgentService({
   preferredProvider: PROVIDER,
   offProviders: AGENT_PROVIDERS.filter((provider) => provider !== PROVIDER),
   busyMessageMode: () => "steer",
+  finishCheck: true,
 });
 const idle = (agentId: string) =>
   !agents.listQueue(agentId).deliveries.some((delivery) => ["queued", "starting", "running"].includes(delivery.status));
@@ -260,6 +271,19 @@ try {
       `The answer to the message sent during the turn shows ${report.steerTurn.steerAnswers} times, not once on the phone and once on the desktop.`,
     );
   checkTurn("Steered turn", report.steerTurn, STEER_PROGRESS, STEER_NOTE);
+  const checkPrompt = await waitFor(
+    "the finish check of the steered turn",
+    async () =>
+      (await readJsonl<LogLine>(logPath)).find(
+        (line) => line.event === "finish-check" && line.prompt?.includes(STEER_PROMPT),
+      )?.prompt,
+  );
+  const progressPart = checkPrompt.split(FINISH_CHECK_PROGRESS_TAG)[1]?.split("</progress-messages>")[0] ?? "";
+  report.finishCheckProgress = STEER_PROGRESS.filter((text) => progressPart.includes(text));
+  if (!sameList(report.finishCheckProgress, STEER_PROGRESS))
+    report.failures.push(
+      `The finish check sees only the progress messages ${JSON.stringify(report.finishCheckProgress)}, so it can ask the agent to answer again.`,
+    );
   report.passed = report.failures.length === 0;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

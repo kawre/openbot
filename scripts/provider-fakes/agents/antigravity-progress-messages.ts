@@ -17,6 +17,7 @@ const STEER_NOTE = "Waiting for the next number.";
 const STEER_ANSWER = "5 + 5 = 10";
 const STEER_NUMBER = "Number 2: 42";
 const STEER_FINAL = "Both numbers are written.";
+const FINISH_CHECK = "OpenBot finish check";
 const servers = new Map<string, NonNullable<AcpParams["mcpServers"]>>();
 let sessions = 0;
 
@@ -176,6 +177,12 @@ serveFakeAcpAgent({
   "session/prompt": (request, peer) => {
     const sessionId = String(request.params.sessionId ?? "");
     const prompt = (request.params.prompt ?? []).map((block) => block.text ?? "").join("");
+    if (prompt.includes(FINISH_CHECK)) {
+      logEntry({ event: "finish-check", sessionId, prompt });
+      peer.say(sessionId, JSON.stringify({ verdict: "done" }));
+      peer.reply(request, { stopReason: "end_turn" });
+      return;
+    }
     const steered = steeredPrompts.get(sessionId);
     if (steered) {
       steeredPrompts.delete(sessionId);
